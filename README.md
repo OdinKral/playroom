@@ -6,3 +6,5 @@ Small things made of numbers, to play with. No accounts, no tracking, nothing se
 - **The Pattern Room**: wallpaper that never ends, in twelve styles.
 
 Thanks to: MilkDrop by Ryan Geiss, whose idea (keep the last picture, bend it, draw the sound into it) inspired the moving colours; the code here is our own. Egyptian sign outlines come from Noto Sans Egyptian Hieroglyphs, SIL Open Font License 1.1 (`patterns/OFL.txt`).
+
+**salt/** The Salt Mirror: a woman walks a mirror of salt water under a turning sky or a strip of the Milky Way. Plain WebGL; the floor, ripples, reflections and galaxy are computed, she and the horizon are pictures made with an open-licence image model (FLUX.2 klein 4B, Apache-2.0).

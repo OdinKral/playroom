@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Salt Mirror</title><meta name="description" content="She walks a mirror of salt water while the sky turns.">
+<style>
+  :root { color-scheme: dark; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: #0b0c11; color: #ece7da; font: 17px/1.5 Georgia, serif; }
+  h1 { font-weight: normal; text-align: center; margin: 18px 12px 4px; font-size: 30px; }
+  .lead { text-align: center; color: #b9b3a4; margin: 0 12px 16px; }
+  #room { display: flex; gap: 22px; justify-content: center; align-items: flex-start; flex-wrap: wrap; padding: 8px; }
+  #stage { width: min(96vw, calc((100vh - 130px) * .8125)); min-width: 260px; }
+  #view { width: 100%; aspect-ratio: 832/1024; display: block; border-radius: 8px; background: #000; }
+  header { text-align: center; line-height: 1.2; margin-bottom: 6px; }
+  header b { font-weight: normal; font-size: 22px; }
+  header i { color: #9d9788; margin-left: 10px; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: center; margin-top: 8px; }
+  #bar button { font: 16px Georgia, serif; min-height: 40px; padding: 6px 14px; border-radius: 8px; border: 1px solid #6b5a36; background: #1b1f29; color: #ece7da; cursor: pointer; }
+  #bar button.on { background: #e0a33c; color: #17130a; }
+  #bar label { display: flex; align-items: center; gap: 6px; color: #b9b3a4; }
+  #bar input { width: 110px; accent-color: #e0a33c; }
+  #math { max-width: 420px; padding: 0 10px 20px; }
+  #eq div { font: 18px/1.45 "DejaVu Serif", Cambria, serif; color: #ffd48a; background: #14161f; border-left: 3px solid #e0a33c; padding: 8px 12px; margin: 8px 0; }
+  #live { color: #9fe0b8; font: 15px/1.5 monospace; }
+  #walk { color: #9d9788; font: 13px/1.5 monospace; border-top: 1px solid #2c2f3c; padding-top: 10px; }
+  @media (max-width: 560px) { #stage { width: 96vw; } header i { display: block; margin: 0; } }
+</style>
+</head>
+<body>
+<main id="room" hidden>
+  <div id="stage">
+    <header><b id="title"></b><i id="subtitle"></i></header>
+    <canvas id="view" width="832" height="1024" role="img" aria-label="A woman walking forward through a painted world"></canvas>
+    <div id="bar">
+      <button id="sky">Milky Way</button>
+      <button id="pause">Stand still</button>
+      <button id="mathb">Show the math</button>
+      <button id="sound">Sound off</button>
+      <label>speed <input id="speed" type="range" min="0.5" max="1.8" step="0.05" value="1"></label>
+      <label>wildness <input id="wild" type="range" min="0" max="1" step="0.02" value="0.25"></label>
+    </div>
+  </div>
+  <aside id="math" hidden>
+    <div id="eq"></div>
+    <p id="say"></p>
+    <p id="live"></p>
+    <p id="walk"></p>
+  </aside>
+</main>
+<p style="text-align:center;margin:0;padding:0 0 16px"><a href="../" style="color:#b9b3a4">The playroom</a></p>
+<script src="engine.js"></script>
+<script src="worlds.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
