@@ -8,3 +8,5 @@ Small things made of numbers, to play with. No accounts, no tracking, nothing se
 Thanks to: MilkDrop by Ryan Geiss, whose idea (keep the last picture, bend it, draw the sound into it) inspired the moving colours; the code here is our own. Egyptian sign outlines come from Noto Sans Egyptian Hieroglyphs, SIL Open Font License 1.1 (`patterns/OFL.txt`).
 
 **salt/** The Salt Mirror: a woman walks a mirror of salt water under a turning sky or a strip of the Milky Way. Plain WebGL; the floor, ripples, reflections and galaxy are computed, she and the horizon are pictures made with an open-licence image model (FLUX.2 klein 4B, Apache-2.0).
+
+**walk/** A Walk Made of Numbers: a man walks a neon street, desert or tundra that is computed as you watch, with six small lessons, effect cards and sound you can switch on. Plain canvas and WebGL; he, his sword and the smoke wings are pictures made with open-licence image models (Z-Image-Turbo and FLUX.2 klein 4B, both Apache-2.0), starting from text alone.
