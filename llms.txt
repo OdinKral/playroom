@@ -1,0 +1,18 @@
+# The playroom
+
+> Small things made of numbers, to play with. A static site; everything runs in the browser.
+
+## For agents
+
+- [agents/README.md](https://odinkral.github.io/playroom/agents/README.md): what the site is and how to drive it
+
+## Pages
+
+- [The playroom](https://odinkral.github.io/playroom/index.html.md)
+- [Shadow dancer](https://odinkral.github.io/playroom/dance/index.html.md)
+- [The Pattern Room](https://odinkral.github.io/playroom/patterns/index.html.md)
+- [The Salt Mirror](https://odinkral.github.io/playroom/salt/index.html.md)
+
+## Optional
+
+- [llms-full.txt](https://odinkral.github.io/playroom/llms-full.txt): the README and every page file in one
