@@ -77,14 +77,19 @@ vec3 open(){
   for(int i=0;i<2;i++){
     float k = float(i);
     float r = ridgeAt(p.x, k);
+    float u = (p.x - shipX)/${f(SHIP.w)}, bed = 9.;              // the sand the wreck lies in: it fills any dip under her
+    if(i == 0){
+      bed = ridgeAt(shipX, 0.) + .0266*clamp(u, -.7, .7) + .0014*sin(u*17.) + .0008*sin(u*41. + 2.);      // down her keel's slope
+      r = mix(r, min(r, bed), 1. - smoothstep(.65, 1.2, abs(u)));
+    }
     vec3 hill = mix(vec3(.09,.32,.40), vec3(.07,.24,.30), k);
     c = mix(c, hill, smoothstep(r-.002, r+.004, p.y)*.85);
     if(i == 0){
-      vec2 uv = vec2((p.x - shipX)/${f(SHIP.w)} + .5, (p.y - ridgeAt(shipX, 0.) - .008)/${f(SHIP.w * .5)} + .83);
-      if(uv.x > 0. && uv.x < 1. && uv.y > 0. && uv.y < 1.) c = mix(c, hill*.72, texture2D(ship, uv).a*.90);
+      vec2 uv = vec2((p.x - shipX)/${f(SHIP.w)} + .5, (p.y - ridgeAt(shipX, 0.) - .009)/${f(SHIP.w * .5)} + .83);
+      if(uv.x > 0. && uv.x < 1. && uv.y > 0. && uv.y < 1.) c = mix(c, hill*.72, texture2D(ship, uv).a*.90*(1. - smoothstep(bed - .0015, bed + .0025, p.y)));      // sand over her keel
     }
   }
-  c += shaft*.16*(1.-smoothstep(.25,.55,p.y))*step(.30,p.y);       // light falls in front of the far hills
+  c += shaft*.16*smoothstep(.22,.40,p.y)*(1.-smoothstep(.40,.56,p.y));       // light falls in front of the far hills
   return c;
 }
 void main(){
