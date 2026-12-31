@@ -54,8 +54,9 @@ class Controls(HTMLParser):
             elif kind == "file":
                 self.rows.append([self.label.strip(), "file", a.get("accept", ""), "", a.get("id")])
         elif tag == "select":
+            name = a.get("aria-label") or (self.label.strip() if self.open == "label" else "") or a.get("id", "")
             self.open, self.text = "select", ""
-            self.rows.append([a.get("aria-label", a.get("id", "")), "choice", [], "", a.get("id")])
+            self.rows.append([name, "choice", [], "", a.get("id")])
         elif tag == "option" and self.open == "select":
             self.open = "option"
         elif tag == "textarea":
@@ -130,6 +131,9 @@ The front page: a card for each thing to play with. Nothing to set.
 - [Shadow dancer](dance/index.html.md)
 - [The Pattern Room](patterns/index.html.md)
 - [The Salt Mirror](salt/index.html.md)
+- [A Walk Made of Numbers](walk/index.html.md)
+- [The Glasshouse Moon](greenhouse/index.html.md)
+- [The Reef Walk](reef/index.html.md) (work in progress)
 """
 
 
@@ -250,8 +254,105 @@ system's reduced-motion setting she starts standing still.
 """
 
 
+def pace_keys(page):
+    """Space, arrows and the pace limits of the greenhouse and the reef, from their app.js."""
+    app = read(f"{page}/app.js")
+    need("e.key === ' '" in app and "'pointerdown', toggle" in app, f"the stand-still control of {page}")
+    top = need(re.search(r"Math\.min\(([\d.]+), APP\.speed \+ ([\d.]+)\)", app), f"the fastest pace of {page}")
+    low = need(re.search(r"Math\.max\(([\d.]+), APP\.speed - ", app), f"the slowest pace of {page}").group(1)
+    dot = lambda v: "0" + v if v.startswith(".") else v
+    return (f"No address parameters. Tap the picture or press Space: she stands still, or walks on. Arrow up and arrow down "
+            f"change her pace by {dot(top.group(2))}, from {dot(low)} to {dot(top.group(1))} times normal.")
+
+
+def walk():
+    src, deck = read("walk/index.html"), read("walk/deck.js")
+    worlds = need(re.findall(r'<option value="(\d)">([^<]*)</option>', need(re.search(r'(?s)<select id="world">(.*?)</select>', src), "the worlds").group(1)), "world names")
+    need("if(location.hash){$('world').value=location.hash.slice(1)" in src, "the world address setting")
+    need("URLSearchParams(location.search).get('hand')" in deck, "the hand address setting")
+    return f"""# A Walk Made of Numbers
+
+> {need(re.search(r'<meta name="description" content="([^"]*)"', src), "description").group(1)}
+
+Web page: {SITE}walk/
+
+A man walks a street, desert or tundra that is computed as you watch. Effect cards can be dropped on the picture, small
+lessons explain how the parts work, and sound can be switched on.
+
+## How to drive it
+
+- World, after `#`: {", ".join(f"`{SITE}walk/#{v}` {n}" for v, n in worlds)}.
+- Starting effect cards, after `?hand=`, with commas between, for example `{SITE}walk/?hand=fire,rain`.
+- A card on the picture that has the focus is removed with Delete or Backspace; the mouse wheel over it changes its size.
+
+{control_table("walk/index.html")}
+
+## What runs where
+
+Everything runs in the browser; nothing is sent. The scene is computed; he, his sword and the smoke wings are pictures
+made with open-licence image models (Z-Image-Turbo and FLUX.2 klein 4B, both Apache-2.0). With the system's
+reduced-motion setting he starts standing still.
+"""
+
+
+def greenhouse():
+    return f"""# The Glasshouse Moon
+
+> {need(re.search(r'aria-label="([^"]*)"', read("greenhouse/index.html")), "the picture's description").group(1)}.
+
+Web page: {SITE}greenhouse/
+
+## How to drive it
+
+{pace_keys("greenhouse")}
+
+## What is simplified
+
+Sunflowers take weeks to grow; here they are sped up for her. The floor, sky, house, growth and her steps are computed.
+She and the flowers are pictures made with open-licence image models (Z-Image-Turbo and FLUX.2 klein 4B, both Apache-2.0).
+
+## What runs where
+
+Everything runs in the browser; nothing is sent or stored.
+"""
+
+
+def reef():
+    page = read("reef/index.html")
+    science = need(re.search(r'(?s)<h2>How the fish move</h2>(.*?)<h3>References</h3>(.*?)</ul>', page), "the science text of the reef")
+    plain = lambda s: html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", s))).strip()
+    paras = "\n\n".join(plain(p) for p in re.findall(r"(?s)<p>(.*?)</p>", science.group(1)))
+    refs = "\n".join("- " + plain(p) for p in need(re.findall(r"(?s)<li>(.*?)</li>", science.group(2)), "the reef references"))
+    return f"""# The Reef Walk
+
+> {need(re.search(r'aria-label="([^"]*)"', page), "the picture's description").group(1)}.
+
+Work in progress. Web page: {SITE}reef/
+
+## How to drive it
+
+{pace_keys("reef")} The link "the science" opens the text below; Escape closes it.
+
+## How the fish move
+
+{paras}
+
+### References
+
+{refs}
+
+## What runs where
+
+Everything runs in the browser; nothing is sent or stored. The water, light, fish and her steps are computed; she, the
+corals, the turtle and the ray are pictures made with open-licence image models (Z-Image-Turbo and FLUX.2 klein 4B, both
+Apache-2.0).
+"""
+
+
 PAGES = {"index.html": ("The playroom", home), "dance/index.html": ("Shadow dancer", dance),
-         "patterns/index.html": ("The Pattern Room", patterns), "salt/index.html": ("The Salt Mirror", salt)}
+         "patterns/index.html": ("The Pattern Room", patterns), "salt/index.html": ("The Salt Mirror", salt),
+         "walk/index.html": ("A Walk Made of Numbers", walk), "greenhouse/index.html": ("The Glasshouse Moon", greenhouse),
+         "reef/index.html": ("The Reef Walk", reef)}
 
 
 def readme():
@@ -270,8 +371,8 @@ Each page has a Markdown twin: add `index.html.md` to its folder address.
 
 ## Driving it
 
-- To change what you see, use a page's controls. The Pattern Room and the Salt Mirror also take settings in the
-  address (after `#`). The button at the top left of each room is a menu to the others.
+- To change what you see, use a page's controls. The Pattern Room, the Salt Mirror and the numbers walk also take
+  settings in the address. The button at the top left of each room is a menu to the others.
 - **Runs only in the browser:** all drawing and sound. A plain fetch returns the HTML, not the picture; open it in a
   browser to see it.
 - The Shadow dancer can use a song file, the microphone or a tab's sound, only when you give it.

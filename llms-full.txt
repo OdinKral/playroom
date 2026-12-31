@@ -14,11 +14,14 @@ Each page has a Markdown twin: add `index.html.md` to its folder address.
 - [Shadow dancer](https://odinkral.github.io/playroom/dance/index.html.md)
 - [The Pattern Room](https://odinkral.github.io/playroom/patterns/index.html.md)
 - [The Salt Mirror](https://odinkral.github.io/playroom/salt/index.html.md)
+- [A Walk Made of Numbers](https://odinkral.github.io/playroom/walk/index.html.md)
+- [The Glasshouse Moon](https://odinkral.github.io/playroom/greenhouse/index.html.md)
+- [The Reef Walk](https://odinkral.github.io/playroom/reef/index.html.md)
 
 ## Driving it
 
-- To change what you see, use a page's controls. The Pattern Room and the Salt Mirror also take settings in the
-  address (after `#`). The button at the top left of each room is a menu to the others.
+- To change what you see, use a page's controls. The Pattern Room, the Salt Mirror and the numbers walk also take
+  settings in the address. The button at the top left of each room is a menu to the others.
 - **Runs only in the browser:** all drawing and sound. A plain fetch returns the HTML, not the picture; open it in a
   browser to see it.
 - The Shadow dancer can use a song file, the microphone or a tab's sound, only when you give it.
@@ -41,6 +44,9 @@ The front page: a card for each thing to play with. Nothing to set.
 - [Shadow dancer](https://odinkral.github.io/playroom/dance/index.html.md)
 - [The Pattern Room](https://odinkral.github.io/playroom/patterns/index.html.md)
 - [The Salt Mirror](https://odinkral.github.io/playroom/salt/index.html.md)
+- [A Walk Made of Numbers](https://odinkral.github.io/playroom/walk/index.html.md)
+- [The Glasshouse Moon](https://odinkral.github.io/playroom/greenhouse/index.html.md)
+- [The Reef Walk](https://odinkral.github.io/playroom/reef/index.html.md) (work in progress)
 
 
 ---
@@ -210,3 +216,113 @@ open-licence image model (FLUX.2 klein 4B, Apache-2.0).
 
 Everything runs in the browser, sound included (it is off until you turn it on); nothing is sent or stored. With the
 system's reduced-motion setting she starts standing still.
+
+
+---
+
+# A Walk Made of Numbers
+
+> A man walks a city that is made of numbers as you watch. Six small lessons hide inside it.
+
+Web page: https://odinkral.github.io/playroom/walk/
+
+A man walks a street, desert or tundra that is computed as you watch. Effect cards can be dropped on the picture, small
+lessons explain how the parts work, and sound can be switched on.
+
+## How to drive it
+
+- World, after `#`: `https://odinkral.github.io/playroom/walk/#0` Neon city, `https://odinkral.github.io/playroom/walk/#1` Desert dunes, `https://odinkral.github.io/playroom/walk/#2` Frozen tundra.
+- Starting effect cards, after `?hand=`, with commas between, for example `https://odinkral.github.io/playroom/walk/?hand=fire,rain`.
+- A card on the picture that has the focus is removed with Delete or Backspace; the mouse wheel over it changes its size.
+
+| Control | Kind | Limits or choices | Starts at |
+|---|---|---|---|
+| World | choice | Neon city; Desert dunes; Frozen tundra |  |
+| His walk | choice |  |  |
+| His look | choice | Leather coat; Storm coat |  |
+| Surprise me | button |  |  |
+| Walking speed | slider | 0 to 160 | 80 |
+| Swagger | slider | 0 to 140 | 55 |
+| Arm swing | slider | 0 to 120 | 60 |
+| Looks around | slider | 0 to 120 | 60 |
+| Fire | slider | 0 to 100 | 70 |
+| How long plants live | slider | 10 to 100 | 55 |
+| How thick they grow | slider | 1 to 8 | 4 |
+| Growing speed | slider | 20 to 250 | 100 |
+| Tight curl | slider | 0 to 100 | 55 |
+| Flowers | slider | 0 to 100 | 45 |
+| Petal turn | slider | 900 to 1800 | 1375 |
+| Breeze | slider | 0 to 100 | 40 |
+| Neon | slider | 0 to 140 | 75 |
+| Alien | slider | 0 to 100 | 60 |
+| Smooth or sharp | slider | 20 to 100 | 60 |
+| Road sparkle | slider | 0 to 150 | 70 |
+| Wet road | slider | 0 to 120 | 85 |
+| Tall buildings | slider | 15 to 120 | 60 |
+| A different place | button |  |  |
+| Green laces | slider | 0 to 100 | 75 |
+| Wings wide | slider | 150 to 560 | 430 |
+| Wispy | slider | 0 to 100 | 60 |
+
+## What runs where
+
+Everything runs in the browser; nothing is sent. The scene is computed; he, his sword and the smoke wings are pictures
+made with open-licence image models (Z-Image-Turbo and FLUX.2 klein 4B, both Apache-2.0). With the system's
+reduced-motion setting he starts standing still.
+
+
+---
+
+# The Glasshouse Moon
+
+> A woman walking through an endless greenhouse as sunflowers grow and open for her.
+
+Web page: https://odinkral.github.io/playroom/greenhouse/
+
+## How to drive it
+
+No address parameters. Tap the picture or press Space: she stands still, or walks on. Arrow up and arrow down change her pace by 0.2, from 0.4 to 1.8 times normal.
+
+## What is simplified
+
+Sunflowers take weeks to grow; here they are sped up for her. The floor, sky, house, growth and her steps are computed.
+She and the flowers are pictures made with open-licence image models (Z-Image-Turbo and FLUX.2 klein 4B, both Apache-2.0).
+
+## What runs where
+
+Everything runs in the browser; nothing is sent or stored.
+
+
+---
+
+# The Reef Walk
+
+> A woman with a lantern walking a sand path through a coral reef while schools of fish part round her.
+
+Work in progress. Web page: https://odinkral.github.io/playroom/reef/
+
+## How to drive it
+
+No address parameters. Tap the picture or press Space: she stands still, or walks on. Arrow up and arrow down change her pace by 0.2, from 0.4 to 1.8 times normal. The link "the science" opens the text below; Escape closes it.
+
+## How the fish move
+
+Nobody drew these fish a path. Each fish flicks its tail, glides, then picks a new direction. It steers by just two of its neighbours: away if too close, alongside at middle range, toward them if far. It also steers round her, the coral and the larger animals. The shape of a school, the way it splits and closes again, comes out of that.
+
+These push, line-up and pull rules were fitted to tracked rummy-nose tetras, a 3 cm fish in a shallow tank; other species differ. Here the distances are scaled by body length. The body is a wave that grows toward the tail, about a fifth of a body length from side to side at the tip, from measurements of 44 species. The tail beats faster when the fish goes faster; it is shown slowed to under half, to keep the water calm.
+
+What is art and not science: the depth (the measurements are flat, seen from above), schools of this size, their unhurried pace, that they keep company with her as she walks, where each school is heading, how they slide round her, the colours, shapes, water and light.
+
+### References
+
+- Calovi et al., 2018, Disentangling and modeling interactions in fish with burst-and-coast swimming reveal distinct alignment and attraction behaviors, PLoS Computational Biology. doi.org/10.1371/journal.pcbi.1005933
+- Lei et al., 2020, Computational and robotic modeling reveal parsimonious combinations of interactions between individuals in schooling fish, PLoS Computational Biology. doi.org/10.1371/journal.pcbi.1007194
+- Di Santo et al., 2021, Convergence of undulatory swimming kinematics across a diversity of fishes, PNAS. doi.org/10.1073/pnas.2113206118
+- Couzin et al., 2002, Collective memory and spatial sorting in animal groups, Journal of Theoretical Biology. doi.org/10.1006/jtbi.2002.3065
+- Herbert-Read et al., 2011, Inferring the rules of interaction of shoaling fish, PNAS (found much weaker copying of headings in another species). doi.org/10.1073/pnas.1109355108
+
+## What runs where
+
+Everything runs in the browser; nothing is sent or stored. The water, light, fish and her steps are computed; she, the
+corals, the turtle and the ray are pictures made with open-licence image models (Z-Image-Turbo and FLUX.2 klein 4B, both
+Apache-2.0).

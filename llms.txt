@@ -12,6 +12,9 @@
 - [Shadow dancer](https://odinkral.github.io/playroom/dance/index.html.md)
 - [The Pattern Room](https://odinkral.github.io/playroom/patterns/index.html.md)
 - [The Salt Mirror](https://odinkral.github.io/playroom/salt/index.html.md)
+- [A Walk Made of Numbers](https://odinkral.github.io/playroom/walk/index.html.md)
+- [The Glasshouse Moon](https://odinkral.github.io/playroom/greenhouse/index.html.md)
+- [The Reef Walk](https://odinkral.github.io/playroom/reef/index.html.md)
 
 ## Optional
 
