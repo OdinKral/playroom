@@ -1,7 +1,7 @@
 /* the way back: one small button on every playroom page */
 (() => {
   const root = new URL('.', document.currentScript.src), here = location.pathname;
-  const rooms = [['', 'The playroom'], ['dance/', 'Shadow dancer'], ['patterns/', 'The Pattern Room'], ['salt/', 'The Salt Mirror'], ['walk/', 'A Walk Made of Numbers'], ['greenhouse/', 'The Glasshouse Moon']];
+  const rooms = [['', 'The playroom'], ['dance/', 'Shadow dancer'], ['patterns/', 'The Pattern Room'], ['salt/', 'The Salt Mirror'], ['walk/', 'A Walk Made of Numbers'], ['greenhouse/', 'The Glasshouse Moon'], ['reef/', 'The Reef Walk']];
   const css = document.createElement('style');
   css.textContent = `#pm{position:fixed;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));z-index:9999;font:17px/1.3 Georgia,serif}
 #pm button{all:unset;box-sizing:border-box;width:44px;height:44px;display:grid;place-content:center;gap:5px;cursor:pointer;border:1px solid #7a6a45;border-radius:10px;background:rgba(20,16,28,.82)}

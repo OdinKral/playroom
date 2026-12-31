@@ -12,3 +12,5 @@ Thanks to: MilkDrop by Ryan Geiss, whose idea (keep the last picture, bend it, d
 **walk/** A Walk Made of Numbers: a man walks a neon street, desert or tundra that is computed as you watch, with six small lessons, effect cards and sound you can switch on. Plain canvas and WebGL; he, his sword and the smoke wings are pictures made with open-licence image models (Z-Image-Turbo and FLUX.2 klein 4B, both Apache-2.0), starting from text alone.
 
 **greenhouse/** The Glasshouse Moon: a woman walks an endless greenhouse on a far moon, and sunflowers grow and open as she comes near. Plain canvas; the floor, sky, house, growth and her steps are computed, she and the flowers are pictures made with open-licence image models (Z-Image-Turbo and FLUX.2 klein 4B, both Apache-2.0).
+
+**reef/** The Reef Walk (work in progress): a woman with a lantern walks a coral reef while schools of fish, steered by published schooling rules, part round her. Plain canvas; the water, light, fish and her steps are computed, she, the corals, the turtle and the ray are pictures made with open-licence image models (Z-Image-Turbo and FLUX.2 klein 4B, both Apache-2.0).

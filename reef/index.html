@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Reef Walk</title>
+<style>
+  body { margin: 0; background: #061318; color: #9fbcbb; font: 14px/1.45 Georgia, serif; text-align: center; }
+  #view { width: min(96vw, calc((100vh - 66px) * .8125)); aspect-ratio: 832/1024; display: block; margin: 8px auto 4px; border-radius: 8px; }
+  #note { padding: 0 8px; }
+  #why { color: #7fe9d2; margin-left: .5em; white-space: nowrap; }
+  #science { position: fixed; z-index: 10000; inset: 5vh 0 auto; margin: auto; width: min(92vw, 560px); max-height: 86vh; overflow: auto; box-sizing: border-box;
+    padding: 18px 22px; text-align: left; color: #e8f1ee; background: #0c232a; border: 1px solid #2f6a68; border-radius: 10px; }
+  #science[hidden] { display: none; }
+  #science h2 { margin: 0 0 8px; font-size: 19px; }
+  #science h3 { margin: 14px 0 4px; font-size: 15px; color: #a9d8d0; }
+  #science li { margin-bottom: 6px; }
+  #close { float: right; font: inherit; color: #e8f1ee; background: #17404a; border: 1px solid #2f6a68; border-radius: 6px; padding: 4px 12px; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="view" width="832" height="1024" role="img" aria-label="A woman with a lantern walking a sand path through a coral reef while schools of fish part round her"></canvas>
+<div id="note"><b>Work in progress.</b> Tap or space: she stands. Up and down: her pace.<a id="why" href="#science" role="button" aria-expanded="false" aria-controls="science">the science</a></div>
+<div id="science" role="dialog" aria-label="The science" tabindex="-1" hidden>
+  <button id="close" type="button">Close</button>
+  <h2>How the fish move</h2>
+  <p>Nobody drew these fish a path. Each fish flicks its tail, glides, then picks a new direction. It steers by just a few of its neighbours: away if too close, alongside at middle range, toward them if far. It also steers round her, the coral and the larger animals. The shape of a school, the way it splits and closes again, comes out of that.</p>
+  <p>These push, line-up and pull rules were fitted to tracked rummy-nose tetras, a 3 cm fish in a shallow tank; other species differ. Here the distances are scaled by body length. The body is a wave that grows toward the tail, about a fifth of a body length from side to side at the tip, from measurements of 44 species. The tail beats faster when the fish goes faster; it is shown slowed to under half, to keep the water calm.</p>
+  <p>What is art and not science: the depth (the measurements are flat, seen from above), schools of this size, following four neighbours where two were studied, where each school is heading, how they slide round her, the colours, shapes, water and light.</p>
+  <h3>References</h3>
+  <ul>
+    <li>Calovi et al., 2018, Disentangling and modeling interactions in fish with burst-and-coast swimming reveal distinct alignment and attraction behaviors, PLoS Computational Biology. doi.org/10.1371/journal.pcbi.1005933</li>
+    <li>Lei et al., 2020, Computational and robotic modeling reveal parsimonious combinations of interactions between individuals in schooling fish, PLoS Computational Biology. doi.org/10.1371/journal.pcbi.1007194</li>
+    <li>Di Santo et al., 2021, Convergence of undulatory swimming kinematics across a diversity of fishes, PNAS. doi.org/10.1073/pnas.2113206118</li>
+    <li>Couzin et al., 2002, Collective memory and spatial sorting in animal groups, Journal of Theoretical Biology. doi.org/10.1006/jtbi.2002.3065</li>
+    <li>Herbert-Read et al., 2011, Inferring the rules of interaction of shoaling fish, PNAS (found much weaker copying of headings in another species). doi.org/10.1073/pnas.1109355108</li>
+  </ul>
+</div>
+<script src="art/scene.js"></script>
+<script src="engine.js"></script>
+<script src="fish.js"></script>
+<script src="animals.js"></script>
+<script src="her.js"></script>
+<script src="app.js"></script>
+<script src="../menu.js"></script>
+</body>
+</html>
