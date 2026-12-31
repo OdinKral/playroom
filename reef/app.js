@@ -33,9 +33,9 @@ const image = src => new Promise((ok, no) => { const i = new Image(); i.onload =
 async function load() {
   initGL(document.getElementById('view'));
   const corals = await Promise.all(ART.coral.map(image));
-  const [turtle, ray] = await Promise.all([image(ART.turtle), image(ART.ray)]);
+  const [turtle, ray, tanks] = await Promise.all([image(ART.turtle), image(ART.ray), image(ART.tanks)]);
   const [coat, ...legs] = await Promise.all([image(ART.her.coat), ...ART.her.legs.flatMap(l => [image(l.shin), image(l.boot)])]);
-  G.atlas = texture(makeAtlas(corals, turtle, ray), true);
+  G.atlas = texture(makeAtlas(corals, turtle, ray, tanks), true);
   WU = (CELL.white[0] + CELL.white[2]) / 2; WV = (CELL.white[1] + CELL.white[3]) / 2;
   const tex = i => texture(i, false);
   APP.art = { her: { ...ART.her, coat: tex(coat), tex: [0, 1].map(i => ({ shin: tex(legs[i * 2]), boot: tex(legs[i * 2 + 1]) })) } };
@@ -89,9 +89,12 @@ APP.audit = async secs => {
   await ready; APP.frozen = true;
   const w = newWorld(), n = Math.round(secs / FISH.dt), dt = FISH.dt;
   const r = { steps: n, fish: w.fish.length, maxMove: 0, maxTurnDeg: 0, minShell: 9, minBody: 9, flips: 0, nan: 0, front: 0, behind: 0, acrossHer: 0, closestNear: 9 };
-  let before = w.fish.map(a => a.p.slice());
+  let before = w.fish.map(a => a.p.slice()), over = 0;
+  const unit = SIZE / APP.art.her.h, helmet = [CX, FOOT - SIZE + APP.art.her.pad + HELMET.row * unit, HELMET.r * unit];
+  r.mostOverHelmet = 0;
   const side = w.fish.map(() => 0);
   for (let s = 0; s < n; s++) {
+    r.mostOverHelmet = Math.max(r.mostOverHelmet, over); over = 0;
     const u = s / n, walking = !(u > .45 && u < .65), speed = u < .25 ? 1 : u < .45 ? 1.8 : u < .8 ? 1 : .4;
     stepWorld(w, walking, speed);
     w.fish.forEach((a, i) => {
@@ -102,6 +105,10 @@ APP.audit = async secs => {
       r.minShell = Math.min(r.minShell, insideHer(a.p[0], a.p[1], dz));
       if (a.p[1] < 1.8) r.minBody = Math.min(r.minBody, Math.hypot(a.p[0] / .34, dz / .24));      // her body with arms and lantern
       r.closestNear = Math.min(r.closestNear, a.p[2]);
+      if (dz < 0 && s % 30 === 0) {                               // fish between us and her helmet
+        const x = CX + a.p[0] / a.p[2], y = HZ + (H - a.p[1]) / a.p[2];
+        if (Math.hypot(x - helmet[0], y - helmet[1]) < helmet[2]) over++;
+      }
       if (!isFinite(a.p[0] + a.p[1] + a.p[2])) r.nan++;
       if (Math.abs(a.p[0]) < .35 && a.p[1] < 1.9) { if (dz < 0) r.front++; else r.behind++; }
       const now = Math.sign(dz);

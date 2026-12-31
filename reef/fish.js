@@ -32,7 +32,7 @@ const FISH = {
        and how it wanders round her (slowly: under the cruising speed) */
     { name: 'silver', n: 170, len: .105, cruise: .16, top: .55, slack: .15, stream: .9, stripe: 0,
       back: [.20, .36, .46], flank: [.80, .90, .93], belly: [.95, .97, .96], fin: [.45, .60, .66],
-      path: t => [.90 * Math.sin(t * .080 + 1.6), 1.10 + .35 * Math.sin(t * .061), .20 + 1.0 * Math.cos(t * .080 + 1.6)] },     // a slow loop right round her
+      path: t => [.90 * Math.sin(t * .080 + 1.6), 1.10 + .38 * Math.cos(t * .080 + 1.6), .20 + 1.0 * Math.cos(t * .080 + 1.6)] },  // a slow loop round her, low in front
     { name: 'gold', n: 95, len: .112, cruise: .14, top: .50, slack: .35, stream: .4, stripe: 1,
       back: [.82, .52, .08], flank: [1.0, .82, .18], belly: [1.0, .93, .55], fin: [.98, .72, .10],
       path: t => [-.35 + .85 * Math.sin(t * .065 + 4.4), .75 + .20 * Math.sin(t * .09 + 2), .25 + .95 * Math.cos(t * .065 + 4.4)] },

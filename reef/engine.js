@@ -51,28 +51,40 @@ float caustic(vec2 g, float t){                    // the net of light the movin
 const BACK_VS = `attribute vec2 q; varying vec2 p;
 void main(){ p = vec2((q.x*.5+.5)*${f(ASP)}, .5-q.y*.5); gl_Position = vec4(q,0.,1.); }`;
 const BACK_FS = `precision highp float; varying vec2 p;
-uniform float travel, clock; uniform vec3 feet[6];
+uniform float travel, clock, shipX; uniform vec3 feet[6]; uniform sampler2D ship;
 const float HZ=${f(HZ)}, H=${f(H)}, CX=${f(CX)};
 float hash(vec2 v){ v = mod(v, 289.); return fract(sin(dot(v, vec2(12.9898,78.233)))*43758.5453); }
 float noise(vec2 v){ vec2 i=floor(v), f=fract(v); f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
 ${WATER}
+/* the crest of a far ridge at picture place x: the hills slide very slowly past, the nearer a little faster */
+float ridgeAt(float x, float k){
+  float X = x + travel*${f(SHIP.drift)}*(1. + .5*k);
+  float r = .385 + .055*k + .10*noise(vec2(X*(5.+k*4.) + k*7., 2.)) - .05 + .03*noise(vec2(X*31., k*9.));
+  return r - (.09 - .035*k)*smoothstep(.16,.40,abs(x-CX));
+}
 vec3 open(){
   vec3 c = water(p.y);
   /* light shafts fanning down from above, slow */
   float a = (p.x - .47)/(p.y + .30);
   float s = noise(vec2(a*9. + clock*.07, 1.))*.6 + noise(vec2(a*23. - clock*.11, 5.))*.4;
-  c += vec3(.20,.30,.24)*smoothstep(.52,.86,s)*(1.-smoothstep(.05,.55,p.y));
+  vec3 shaft = vec3(.20,.30,.24)*smoothstep(.52,.86,s);
+  c += shaft*(1.-smoothstep(.05,.55,p.y));
   /* the underside of the surface */
   float top = 1.-smoothstep(.0,.16,p.y);
   if(top > 0.){ float d = .09/(p.y+.04); c += vec3(.25,.36,.34)*caustic(vec2((p.x-CX)*d*2.2, d*1.4), clock*.7)*top; }
-  /* reef ridges far off: they barely move */
+  /* reef ridges far off, and on the farther one a wreck: only its outline in the haze */
   for(int i=0;i<2;i++){
     float k = float(i);
-    float r = .385 + .055*k + .10*noise(vec2(p.x*(5.+k*4.) + k*7., 2.)) - .05 + .03*noise(vec2(p.x*31., k*9.));
-    r -= (.09 - .035*k)*smoothstep(.16,.40,abs(p.x-CX));
-    c = mix(c, mix(vec3(.09,.32,.40), vec3(.07,.24,.30), k), smoothstep(r-.002, r+.004, p.y)*.85);
+    float r = ridgeAt(p.x, k);
+    vec3 hill = mix(vec3(.09,.32,.40), vec3(.07,.24,.30), k);
+    c = mix(c, hill, smoothstep(r-.002, r+.004, p.y)*.85);
+    if(i == 0){
+      vec2 uv = vec2((p.x - shipX)/${f(SHIP.w)} + .5, (p.y - ridgeAt(shipX, 0.) - .008)/${f(SHIP.w * .5)} + .83);
+      if(uv.x > 0. && uv.x < 1. && uv.y > 0. && uv.y < 1.) c = mix(c, hill*.72, texture2D(ship, uv).a*.90);
+    }
   }
+  c += shaft*.16*(1.-smoothstep(.25,.55,p.y))*step(.30,p.y);       // light falls in front of the far hills
   return c;
 }
 void main(){
@@ -126,10 +138,10 @@ void main(){
   gl_FragColor = vec4(col, t.a)*vc.a;
 }`;
 
-/* ---------- the atlas: eight coral pictures, a soft dot, plain white, turtle and ray ---------- */
+/* ---------- the atlas: eight coral pictures, a soft dot, plain white, turtle, ray and her tanks ---------- */
 const CELL = {};
 const cellAt = (name, x, y, w, h) => { CELL[name] = [x / 2048, y / 2048, (x + w) / 2048, (y + h) / 2048]; };
-function makeAtlas(corals, turtle, ray) {
+function makeAtlas(corals, turtle, ray, tanks) {
   const c = document.createElement('canvas'); c.width = c.height = 2048;
   const x = c.getContext('2d');
   corals.forEach((im, i) => { const cx = i % 4 * 512, cy = Math.floor(i / 4) * 512; x.drawImage(im, cx + 2, cy + 2, 508, 508); cellAt('c' + i, cx + 2, cy + 2, 508, 508); });
@@ -141,6 +153,8 @@ function makeAtlas(corals, turtle, ray) {
   cellAt('white', 350, 1120, 60, 60);
   x.drawImage(turtle, 4, 1284, 760, 760); cellAt('turtle', 4, 1284, 760, 760);
   x.drawImage(ray, 1028, 1028, 1016, 1016); cellAt('ray', 1028, 1028, 1016, 1016);
+  const th = Math.min(760, Math.round(248 * tanks.height / tanks.width));
+  x.drawImage(tanks, 772, 1284, 248, th); cellAt('tanks', 772, 1284, 248, th);
   return c;
 }
 function texture(img, mip) {
@@ -249,7 +263,7 @@ function initGL(canvas) {
   G.full = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, G.full);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   G.qbuf = gl.createBuffer(); G.hbuf = gl.createBuffer(); G.ibuf = gl.createBuffer();
-  initHer();
+  initHer(); initGear(); G.ship = texture(shipPicture(), true);
   gl.enable(gl.BLEND);
 }
 
@@ -260,7 +274,8 @@ function render(art, w) {
   const falls = footfalls(her, travel / V);
   const P = G.back; gl.useProgram(P.p); gl.blendFunc(gl.ONE, gl.ZERO);
   gl.bindBuffer(gl.ARRAY_BUFFER, G.full); gl.enableVertexAttribArray(P.a('q')); gl.vertexAttribPointer(P.a('q'), 2, gl.FLOAT, false, 0, 0);
-  gl.uniform1f(P.u.travel, travel); gl.uniform1f(P.u.clock, clock);
+  gl.uniform1f(P.u.travel, travel); gl.uniform1f(P.u.clock, clock); gl.uniform1f(P.u.shipX, shipAt(travel));
+  gl.bindTexture(gl.TEXTURE_2D, G.ship);
   gl.uniform3fv(P.u['feet[0]'], new Float32Array(falls.flatMap(s => [s.X, s.s, s.age])));
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disableVertexAttribArray(P.a('q'));
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

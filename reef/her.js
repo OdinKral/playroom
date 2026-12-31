@@ -154,6 +154,7 @@ const SIGHTS = [
   t => [rayPath(t)[0], rayPath(t)[2]],
   t => { const p = FISH.schools[1].path(t); return [p[0], p[2]]; },
   t => { const p = FISH.schools[2].path(t); return [p[0], p[2]]; },
+  (t, travel) => { const d = shipAt(travel) - CX; return Math.abs(d) < .38 ? [d * 22, 9] : [0, 0]; },     // the wreck, far off
 ];
 const LOOK = { every: 11, from: 3, to: 8.2 };          // seconds
 /* -1 left .. 1 right */
@@ -164,9 +165,9 @@ function gazeWish(w) {
   let see = SIGHTS[n % SIGHTS.length];
   for (let i = 0; i < SIGHTS.length; i++) {           // the next one in turn that is off to a side, worth turning for
     const s = SIGHTS[(n + i) % SIGHTS.length];
-    if (Math.abs(s(start)[0]) > .35) { see = s; break; }
+    if (Math.abs(s(start, w.travel)[0]) > .35) { see = s; break; }
   }
-  const [x, dz] = see(w.clock);
+  const [x, dz] = see(w.clock, w.travel);
   return clamp(1.6 * Math.atan2(x, Math.max(dz, 0) + .9), -.9, .9);
 }
 
@@ -249,7 +250,11 @@ function drawHer(her, w) {
   gl.uniform4f(U.look, .30 * g + .015 * Math.sin(clock * .5), .055 * g - .008 * P.weight, .7 * Math.cos(4 * Math.PI * (P.phase - .12)) * go, clock);
   gl.uniform3f(U.hair, 3.5 * w.gazeRate + 1.2 * go * Math.sin(2 * Math.PI * (P.phase - .1)), 0, 1.3);
   mesh(her, coat); drawPiece(her.coat);
+  drawTanks(coat, P, clock); drawHoses(coat);
   drawLantern(lan, clock);
+  drawGlass(coat, P, w);
+  drawRing(coat);                                   // in front of the glass it holds
+  drawBubbles(coat, w);
   flush();
 }
 
