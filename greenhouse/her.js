@@ -10,8 +10,31 @@ const NX = 36, NY = 64;
 const HER_VS = `attribute vec2 q; attribute vec2 uv; attribute float sh; varying vec2 v; varying vec2 p; varying float s;
 void main(){ v=uv; p=q; s=sh; gl_Position=vec4(q.x/${f(ASP)}*2.-1., 1.-q.y*2., 0., 1.); }`;
 const HER_FS = `precision highp float; varying vec2 v; varying vec2 p; varying float s; uniform sampler2D her; uniform float travel;
+uniform float hasHead; uniform vec4 look; uniform vec3 hair;   // look: turn, tilt, nod, clock. hair: swing, bounce, breeze
+const vec2 PX = vec2(347., 900.);
+/* half width of her head at a row of her picture: crown, skull, curls */
+float girth(float r){ return r < 25. ? mix(15., 35., clamp((r-12.)/13., 0., 1.)) : r < 50. ? mix(35., 53., (r-25.)/25.) : mix(53., 70., smoothstep(50., 74., r)); }
+vec4 headed(vec2 uv){
+  vec2 q = uv*PX, n = q - vec2(173., 116.);
+  float collar = 111.5 + n.x*n.x*.0048;                                  // the collar's top edge; below it is jacket
+  vec4 body = texture2D(her, uv)*smoothstep(collar - .8, collar + .8, q.y);
+  if (q.y > collar + 6.) return body;
+  float ct = cos(look.y), st = sin(look.y);
+  n = vec2(ct*n.x + st*n.y, -st*n.x + ct*n.y); n.y -= look.z;
+  float low = smoothstep(48., 112., n.y + 116.), side = min(1., abs(n.x)/60.);
+  n.x -= low*(hair.x + hair.z*sin(look.w*1.9 + n.y*.07 + n.x*.03) + .45*hair.z*sin(look.w*3.7 - n.y*.16 + n.x*.12));
+  n.y -= low*(.35 + .65*side)*(hair.y + .5*hair.z*sin(look.w*2.3 + n.x*.09));
+  /* the skull turns under the light: the back of the head slides round, the edges stay edges */
+  float R = girth(n.y + 116.), k = n.x/R;
+  float x = n.x + R*look.x*max(0., 1. - k*k);
+  vec2 p2 = vec2(x + 173., n.y + 116.);
+  float rim = 110.5 + x*x*.0048, past = p2.y - rim;                     // hair ends at the collar; never drag it down past there
+  p2.y = min(p2.y, rim);
+  vec4 h = texture2D(her, p2/PX)*(1. - smoothstep(2., 5., past)*smoothstep(38., 48., abs(x)))*(1. - smoothstep(collar + 2., collar + 5., q.y));
+  return body + h*(1. - body.a);
+}
 void main(){
-  vec4 c = texture2D(her, v);
+  vec4 c = hasHead > .5 ? headed(v) : texture2D(her, v);
   vec3 col = c.rgb*vec3(1.,.97,.90)*s;                                  // textures arrive premultiplied
   float X = (p.x - ${f(CX)})*${f(Z0)}, Y = ${f(H)} - (p.y - ${f(HZ)})*${f(Z0)};
   float bar = abs(fract((${f(Z0)} + travel + X*.55 + Y*.42)/${f(BAY)}) - .5)*${f(BAY)};   // shadows of the roof bars cross her back
@@ -108,6 +131,31 @@ function rigidMap(her, P, cc, cr, dx, dy, ang, extra) {
   };
 }
 
+/* her seat is not a plate: the waistband rides with the jacket, and from there down each side is carried more and more by
+   its own thigh, so the standing side lifts and firms while the other drops, and each fold goes with its leg. */
+function seatMap(her, P, belt) {
+  const [L, R] = P.legs.map(l => legMaps(her, P, l).thigh), half = 88;
+  const load = [P.weight, -P.weight], turn = Math.cos(2 * Math.PI * P.phase);     // turn: the forward leg takes its hip along
+  return (col, row) => {
+    const o = belt(col, row), x = (col - her.mid) / half, w = sm(425, 512, row), k = sm(-.42, .42, x);
+    const a = L(col, row), b = R(col, row), side = lerp(load[0], load[1], k), full = Math.exp(-(((row - 478) / 34) ** 2)), cheek = Math.exp(-(((Math.abs(x) - .5) / .34) ** 2));
+    const y = lerp(o[1], lerp(a[1], b[1], k), w * .92) - .0030 * side * full * cheek;
+    const X = lerp(o[0], lerp(a[0], b[0], k), w * .8) - .0052 * turn * full * Math.max(0, 1 - x * x);
+    const fold = Math.exp(-(((row - 506 + 7 * Math.abs(x)) / 9) ** 2)) * cheek;
+    return [X, y, 1 + .045 * side * full * cheek - .10 * fold * (.5 + .5 * side)];
+  };
+}
+
+/* what she looks at: the tall flower opening nearest ahead of her. Only the road decides, so any frame can be made again. */
+function gaze(travel) {
+  let sum = 0, all = .10;
+  for (const row of [0, 1]) for (let k = Math.floor((travel + Z0) / 2.7) - 2, e = k + 5; k <= e; k++) {
+    const p = plantAt(row, k), d = p.W - travel - Z0, b = (sm(3.3, 2.1, d) * sm(.15, .95, d)) ** 2;
+    sum += b * p.side; all += b;
+  }
+  return sum / all;
+}
+
 function drawPiece(tex) {
   const gl = G.gl, P = G.herP;
   gl.bindBuffer(gl.ARRAY_BUFFER, G.hbuf); gl.bufferData(gl.ARRAY_BUFFER, G.hv, gl.STREAM_DRAW);
@@ -117,7 +165,7 @@ function drawPiece(tex) {
   for (const k of ['q', 'uv', 'sh']) gl.disableVertexAttribArray(P.a(k));
 }
 
-function drawHer(her, tw, travel) {
+function drawHer(her, tw, travel, clock) {
   const gl = G.gl, P = pose(her, tw);
   /* dust where a foot has just landed, contact shadows under the soles */
   for (const s of footfalls(her, tw)) {
@@ -148,13 +196,19 @@ function drawHer(her, tw, travel) {
   gl.useProgram(G.herP.p);
   const dy = (P.rest - P.hipY) / Z0, dx = P.sway / Z0;
   const roll = .030 * P.weight;                                          // the standing hip rides higher
-  mesh(her, rigidMap(her, P, her.mid, 455, dx, dy, roll)); drawPiece(her.hips);
+  mesh(her, seatMap(her, P, rigidMap(her, P, her.mid, 455, dx * .8, dy, roll * .7))); drawPiece(her.hips);
   const swing = Math.sin(2 * Math.PI * (P.phase + .05));
   mesh(her, rigidMap(her, P, her.mid, 400, dx * .55, dy * .85, -roll * .45, (col, row) => {
     const out = col - her.mid;                                           // arms answer the legs
     return sm(95, 135, Math.abs(out)) * sm(220, 450, row) * .012 * swing * (out < 0 ? 1 : -1);
   }));
+  /* she turns to the flower that is opening for her; the curls come along a moment later, and bounce after each step */
+  const now = gaze(travel), late = gaze(travel - .17), beat = 4 * Math.PI * (P.phase - .12), go = clamp(APP.frozen ? 1 : APP.pace, 0, 1.3), U = G.herP.u;
+  gl.uniform1f(U.hasHead, 1);
+  gl.uniform4f(U.look, .37 * now + .035 * Math.sin(clock * .55), .055 * now - roll * .5, .9 * Math.cos(beat) * go, clock);
+  gl.uniform3f(U.hair, clamp(22 * (now - late), -7, 7) - 2.6 * go * Math.sin(2 * Math.PI * (P.phase - .1)), 2.2 * go * Math.cos(beat - 1.1), 1.5);
   drawPiece(her.upper);
+  gl.uniform1f(U.hasHead, 0);
 }
 
 /* where and when the last six footfalls landed: X, distance along the path, age */

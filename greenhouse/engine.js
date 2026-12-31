@@ -53,7 +53,7 @@ function makePlant(row, k) {
     const u = h(13), start = 8 + grp.i * 2 + 3 * h(11);
     Object.assign(p, {
       X: side * (grp.X + (h(1) - .5) * .34), tall: .9 + .55 * h(3) + .02 * grp.i, R: .13 + .08 * h(4), start, full: start - 3.5 - 1.5 * h(12),
-      view: u < .34 ? 'front' : u < .62 ? 'q34' : u < .74 ? 'side' : u < .82 ? 'back' : 'bowed',
+      wait: u < .34 ? .1 : -.62, view: u < .5 ? 'front' : u < .62 ? 'q34' : u < .74 ? 'side' : u < .82 ? 'back' : 'bowed',
     });
   }
   if (row === 1 && k === SOL_K) Object.assign(p, { X: .96, tall: 1.47, R: .28, tint: TINTS[2], start: 4.5, full: 1.25, v: 1, lean: .02 });
@@ -61,22 +61,12 @@ function makePlant(row, k) {
 }
 /* how far along a plant is: only her distance from it decides, never the clock */
 const growth = (p, Z) => clamp((p.start - (Z - Z0)) / (p.start - p.full), 0, 1);
-/* which way an open head looks: [view, mirrored, weight]. It waits toward the light, turns to her as she comes up, then follows her by. */
-function looks(p, Z) {
-  const d = Z - Z0, toPath = p.side > 0;
-  if (p.view === 'bowed') return [['bowed', p.flip, 1, 1]];
-  const level = sm(1.4, .1, d), turn = p.kind === 'hero' || p.view === 'front' ? 1 : sm(5.3, 4.1, d);
-  /* a head turns by narrowing, changing over while narrow, and widening again; a long fade would show two heads */
-  const swap = (a, fa, b, fb, t) => {
-    const q = clamp((t - .42) / .16, 0, 1), out = [];
-    if (q < 1) out.push([a, fa, 1 - q, 1 - .6 * Math.min(t, .5)]);
-    if (q > 0) out.push([b, fb, q, 1 - .6 * Math.min(1 - t, .5)]);
-    return out;
-  };
-  if (turn < 1) return swap(p.view, !toPath, 'front', false, turn);
-  return swap('front', false, 'q34', toPath, level);
+/* which way an open head faces, in radians: 0 is straight at us, plus is to our right. A head that turns waits toward the
+   light, finds her as she comes up, and follows her by: the angle is simply the direction from the flower to her. */
+function yawOf(p, Z) {
+  const d = Z - Z0, her = Math.atan2(Math.abs(p.X), Math.max(d, 0) + .35), see = sm(6, 2.2, d);
+  return -p.side * lerp(p.wait || 0, .92 * Math.tanh(her / .92), see);
 }
-const yawOf = (p, Z) => looks(p, Z).reduce((s, [v, flip, w]) => s + w * ({ front: 0, q34: 40, side: 80, back: 160, bowed: 0 })[v] * (flip ? -1 : 1), 0) * Math.PI / 180;
 
 /* ---------- GL ---------- */
 const G = {};
@@ -219,6 +209,21 @@ const spot = (X, Y, Z, rx, rz) => quad([X - rx, Y, Z + rz], [X + rx, Y, Z + rz],
 const dot = (X, Y, Z, r) => quad([X - r, Y + r, Z], [X + r, Y + r, Z], [X - r, Y - r, Z], [X + r, Y - r, Z], 'soft');
 /* a picture facing us: centre, half width, half height */
 const card = (X, Y, Z, w, h, name, flip) => quad([X - w, Y + h, Z], [X + w, Y + h, Z], [X - w, Y - h, Z], [X + w, Y - h, Z], name, flip);
+/* one flower head as a real shape: a domed middle, petals swept a little back, turned by yaw. n cells a side. */
+function bloom(X, Y, Z, r, name, yaw, n) {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  if (n < 2) return card(X, Y, Z, r * c, r, name, false);
+  if (Q.n * 10 + n * n * 60 > Q.d.length) return;
+  const t = CELL[name], at = [], base = TINT;
+  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
+    const u = i / n, v = j / n, x = u * 2 - 1, y = 1 - v * 2, q = Math.hypot(x, y);
+    const out = q < .36 ? .13 * (1 - (q / .36) ** 2) : -.26 * (q - .36), dx = x * c + out * s;
+    at.push([[X + dx * r, Y + y * r, Z], lerp(t[0], t[2], u), lerp(t[1], t[3], v), 1 - .16 * s * x - .05 * Math.abs(s)]);
+  }
+  const put = k => { const a = at[k]; TINT = [base[0] * a[3], base[1] * a[3], base[2] * a[3]]; vert(...a.slice(0, 3)); };
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; put(a); put(a + 1); put(b); put(b); put(a + 1); put(b + 1); }
+  TINT = base;
+}
 function flush() {
   if (!Q.n) return;
   const gl = G.gl, P = G.obj;
@@ -257,7 +262,7 @@ function drawPlant(p, Z, clock) {
   const tp = G.tips[p.v], tx = (lerp(tp[lo][0], tp[lo + 1][0], t) - 128) / UNIT * p.tall * (p.flip ? -1 : 1), ty = H1 * p.tall;
   const X = p.X + tx + sway * clamp(ty / (p.tall * 512 / UNIT), 0, 1), R = p.R, z = Z - .012, appear = sm(.26, .34, g);
   const tint = [p.tint[0] * (hero ? 1.04 : shade + .06), p.tint[1] * (hero ? 1.04 : shade + .06), p.tint[2] * (hero ? 1 : shade)];
-  const turned = p.view === 'side' || p.view === 'back' || p.view === 'bowed';   // these never show their petals opening head-on
+  const yaw = yawOf(p, Z), turned = p.view === 'q34' || p.view === 'side' || p.view === 'back' || p.view === 'bowed';   // these never show their petals opening head-on
 
   /* closed bud, then parting */
   const bud = (col, size) => alpha => { paint([shade + .08, shade + .1, shade], fog, alpha * seen); card(X, ty + size * .55, z, size, size, 'h' + (col + p.two) + '_2', p.flip); };
@@ -266,16 +271,15 @@ function drawPlant(p, Z, clock) {
   /* petals lifting, frame by frame */
   const frames = alpha => {
     const f = clamp((g - .62) / .22, 0, 1) * 7, a = Math.min(6, Math.floor(f)), size = R * (.86 + .2 * sm(.62, .84, g)), y = ty + R * .18;
-    const one = k => al => { paint(tint, fog, al * seen); card(X, y, z, size, size, 'h' + k + '_' + p.two, false); };
+    const one = k => al => { paint(tint, fog, al * seen); bloom(X, y, z, size, 'h' + k + '_' + p.two, yaw, hero ? 10 : 6); };
     cross(f - a, one(a), one(a + 1), alpha);
   };
   /* the painted flower, turning */
   const painted = alpha => {
-    for (const [view, flip, w, wide] of looks(p, Z)) {
-      const size = R * 1.1 * (turned ? .8 + .2 * sm(.66, .9, g) : 1), y = ty + R * (view === 'bowed' ? -.35 : .18);
-      const name = view === 'front' ? 'h' + p.paint + '_2' : 'h' + (VIEW[view][0] + p.two) + '_' + VIEW[view][1];
-      paint(tint, fog, alpha * seen * Math.min(1, 2 * w)); card(X, y, z - (w > .5 ? .001 : 0), size * wide, size, name, flip);
-    }
+    paint(tint, fog, alpha * seen);
+    if (!turned) return bloom(X, ty + R * .18, z - .001, R * 1.1, 'h' + p.paint + '_2', yaw, hero ? 10 : Z < Z0 + 4.5 && p.lane < 5 ? 6 : 1);
+    const size = R * 1.1 * (.8 + .2 * sm(.66, .9, g)), y = ty + R * (p.view === 'bowed' ? -.35 : .18);
+    card(X, y, z - .001, size, size, 'h' + (VIEW[p.view][0] + p.two) + '_' + VIEW[p.view][1], p.view === 'bowed' ? p.flip : p.side < 0);
   };
   if (turned) cross(sm(.66, .82, g), closed, painted, appear);
   else if (g < .68) cross(sm(.6, .68, g), closed, frames, appear);
@@ -369,6 +373,6 @@ function render(art, travel, clock, opt = {}) {
   const items = opt.grey ? [] : scene(travel, clock, opt.only);
   if (opt.only) { draw(items, travel, clock); return; }
   draw(items.filter(i => i.Z >= Z0), travel, clock);
-  drawHer(her, travel / V, travel);
+  drawHer(her, travel / V, travel, clock);
   draw(items.filter(i => i.Z < Z0), travel, clock);
 }
