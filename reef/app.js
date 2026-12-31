@@ -16,8 +16,9 @@ function stepWorld(w, walking, speed) {
   const want = walking ? speed : settled ? 0 : Math.max(.45, w.pace);
   w.pace = settled ? 0 : w.pace + (want - w.pace) * Math.min(1, dt * 3);
   w.travel += V * w.pace * dt; w.clock += dt; w.n++;
+  w.startle = w.going !== undefined && w.going !== walking; w.going = walking;      // stopping or setting off startles the near fish
   /* her head follows its wish like something with weight */
-  w.gazeV += ((gazeWish(w) - w.gaze) * 5.5 - w.gazeV * 4.6) * dt;
+  w.gazeV += ((gazeWish(w) - w.gaze) * 2.6 - w.gazeV * 3.1) * dt;          // slowly: she is curious, not startled
   w.gaze += w.gazeV * dt;
   stepFish(w.fish, w);
 }
@@ -96,11 +97,11 @@ APP.audit = async secs => {
     w.fish.forEach((a, i) => {
       const move = Math.hypot(a.p[0] - before[i][0], a.p[1] - before[i][1], a.p[2] - before[i][2]);
       const turn = Math.acos(clamp(a.h[0] * a.prev.h[0] + a.h[1] * a.prev.h[1] + a.h[2] * a.prev.h[2], -1, 1)) * 180 / Math.PI;
-      const dz = a.p[2] - w.travel - Z0;
+      const dz = a.p[2] - Z0;
       r.maxMove = Math.max(r.maxMove, move); r.maxTurnDeg = Math.max(r.maxTurnDeg, turn); if (turn > 90) r.flips++;
       r.minShell = Math.min(r.minShell, insideHer(a.p[0], a.p[1], dz));
       if (a.p[1] < 1.8) r.minBody = Math.min(r.minBody, Math.hypot(a.p[0] / .34, dz / .24));      // her body with arms and lantern
-      r.closestNear = Math.min(r.closestNear, a.p[2] - w.travel);
+      r.closestNear = Math.min(r.closestNear, a.p[2]);
       if (!isFinite(a.p[0] + a.p[1] + a.p[2])) r.nan++;
       if (Math.abs(a.p[0]) < .35 && a.p[1] < 1.9) { if (dz < 0) r.front++; else r.behind++; }
       const now = Math.sign(dz);
@@ -120,6 +121,27 @@ APP.audit = async secs => {
   return r;
 };
 
+/* how fast the fish look: screen speed in picture widths a second (so 1 / it = seconds to cross), by school, with
+   body lengths a second and tail beats a second. Sampled twice a second over a minute, fish in the picture only. */
+APP.speeds = async secs => {
+  await ready; APP.frozen = true;
+  const w = newWorld(), every = 30, n = Math.round(secs / FISH.dt / every);
+  const at = p => { const Z = p[2] - (FISH.held ? 0 : w.travel), x = p[0] / (Z * ASP); return Z > 1 && Z < 9 && Math.abs(x) < .5 ? [x, (H - p[1]) / Z / ASP] : null; };
+  const seen = FISH.schools.map(() => ({ screen: [], body: [], beat: [] }));
+  for (let k = 0; k < n; k++) {
+    const was = w.fish.map(a => at(a.p));
+    for (let i = 0; i < every; i++) stepWorld(w, true, 1);
+    w.fish.forEach((a, i) => {
+      const now = at(a.p), S = seen[a.s], len = FISH.schools[a.s].len * a.size;
+      if (was[i] && now) S.screen.push(Math.hypot(now[0] - was[i][0], now[1] - was[i][1]) / (every * FISH.dt));
+      S.body.push(a.v / len); S.beat.push(Math.min(14, Math.max(1, FISH.strouhal * a.v / len)) * FISH.slow);
+    });
+  }
+  const q = (v, f) => +v.sort((a, b) => a - b)[Math.floor(v.length * f)].toFixed(3);
+  return seen.map((S, i) => ({ school: FISH.schools[i].name, secondsToCross: +(1 / q(S.screen, .5)).toFixed(1), quickestTenth: +(1 / q(S.screen, .9)).toFixed(1),
+    bodyLengths: q(S.body, .5), tailBeats: q(S.beat, .5) }));
+};
+
 /* milliseconds per frame's worth of work: simulating one step, building and sending a frame, and waiting for the chip */
 APP.profile = async () => {
   await ready; APP.frozen = true;
@@ -133,10 +155,13 @@ APP.profile = async () => {
   return r;
 };
 
+/* the current moment with her head held at g (-1 left .. 1 right), for looking at her neck */
+APP.neck = g => { const v = view(APP.world, 1); v.gaze = g; v.gazeRate = 0; render(APP.art, v); return true; };
+
 /* her head turn over the first minute: [seconds, gaze] where it peaks in each look */
 APP.gazes = async () => { await ready; const w = newWorld(), out = []; let best = [0, 0];
   for (let i = 1; i <= 3600; i++) { stepWorld(w, true, 1); if (Math.abs(w.gaze) > Math.abs(best[1])) best = [+w.clock.toFixed(1), +w.gaze.toFixed(2)];
-    if (i % 540 === 0) { out.push(best); best = [0, 0]; } }
+    if (i % 660 === 0) { out.push(best); best = [0, 0]; } }
   return out; };
 
 /* where the turtle or the ray is in the picture: x, y, depth */

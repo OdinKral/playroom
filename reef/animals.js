@@ -7,7 +7,7 @@ const rayPath = t => [-1.05 + .25 * Math.sin(t * .09 + 1), .34 + .08 * Math.sin(
 const JELLY = { gap: 2.6, n: 5 };
 
 function jellyAt(k, clock) {
-  const h = i => hash(k, 11, i), side = k & 1 ? 1 : -1, beat = clock * (1.5 + .5 * h(4)) + h(5) * 6.283;
+  const h = i => hash(k, 11, i), side = k & 1 ? 1 : -1, beat = clock * (1.0 + .35 * h(4)) + h(5) * 6.283;
   return {
     k, W: k * JELLY.gap + h(2) * 1.2,
     X: side * (1.25 + 1.0 * h(1)) + .12 * Math.sin(clock * .13 + k),
@@ -71,7 +71,7 @@ const TURTLE = {
 };
 
 function drawTurtle(C, h, clock, fog, alpha) {
-  const at = frameAt(C, h, -.30 + .10 * Math.sin(clock * .4), .34), S = TURTLE.size, beat = clock * 2.1, tint = [.82, .94, .96];
+  const at = frameAt(C, h, -.30 + .10 * Math.sin(clock * .4), .34), S = TURTLE.size, beat = clock * 1.3, tint = [.82, .94, .96];
   const flat = (u, v) => [(u - .5) * S, (.5 - v) * S];          // -> (right, forward)
   const domeAt = (r, f_) => Math.sqrt(Math.max(0, 1 - (r / .23) ** 2 - ((f_ + .055) / .36) ** 2)) * .13;
   const legs = [];
@@ -96,7 +96,7 @@ function drawTurtle(C, h, clock, fog, alpha) {
 }
 
 function drawRay(C, h, clock, fog, alpha) {
-  const at = frameAt(C, h, .22 + .08 * Math.sin(clock * .33), .30), beat = clock * 1.7, S = 1.24, list = [];
+  const at = frameAt(C, h, .22 + .08 * Math.sin(clock * .33), .30), beat = clock * 1.1, S = 1.24, list = [];
   const place = (u, v) => {
     const r = (u - .5) * S, f_ = (.42 - v) * S, s = Math.min(1, Math.abs(u - .5) / .44);
     const wave = Math.sin(beat - s * 2.2 + f_ * 3) * Math.pow(s, 1.5) * .17;                        // runs from shoulder to tip

@@ -14,23 +14,29 @@ const HER_FS = `precision highp float; varying vec2 v; varying vec2 p; varying f
 uniform float travel, clock, hasHead; uniform vec4 look; uniform vec3 hair; uniform vec2 lamp;
 const vec2 PX = vec2(346., 900.);
 ${WATER}
-/* half width of her head at a row of her picture */
-float girth(float r){ return r < 24. ? mix(12., 30., clamp((r-8.)/16., 0., 1.)) : r < 60. ? mix(30., 47., (r-24.)/36.) : r < 96. ? mix(47., 37., (r-60.)/36.) : 30.; }
+/* half width of her head and neck at a row of her picture */
+float girth(float r){ return r < 24. ? mix(12., 30., clamp((r-8.)/16., 0., 1.)) : r < 60. ? mix(30., 47., (r-24.)/36.) : r < 96. ? mix(47., 37., (r-60.)/36.) : mix(37., 26.5, clamp((r-96.)/8., 0., 1.)); }
+/* the top edge of her collar (dx from the middle of her neck); the hose and brass at the sides stay below it */
+float collarAt(float dx){ return min(118. + dx*dx*.012, 131.); }
+/* The head turns on a neck whose foot never leaves the collar: movement grows from nothing there to whole at the
+   skull, which turns by its own surface going round. The collar is drawn over the neck, so no gap can open. */
 vec4 headed(vec2 uv){
-  vec2 q = uv*PX, n = q - vec2(172., 112.);
-  float collar = 118. + n.x*n.x*.004;                                   // below this it is coat
-  vec4 body = texture2D(her, uv)*smoothstep(collar - .8, collar + .8, q.y);
-  if (q.y > collar + 6.) return body;
-  float ct = cos(look.y), st = sin(look.y);
-  n = vec2(ct*n.x + st*n.y, -st*n.x + ct*n.y); n.y -= look.z;
+  vec2 q = uv*PX; float dx = q.x - 172., edge = collarAt(dx);
+  float inside = step(abs(dx), 52.);
+  vec4 body = texture2D(her, uv)*(1. - inside*(1. - smoothstep(edge - .8, edge + .8, q.y)));
+  if (q.y > edge + 6. || abs(dx) > 64.) return body;
+  float w = 1. - smoothstep(96., 119., q.y);                            // 0 at the collar, 1 from the skull up
+  float a = look.y*w, ct = cos(a), st = sin(a);
+  vec2 n = q - vec2(172., 112.);
+  n = vec2(ct*n.x + st*n.y, -st*n.x + ct*n.y);
+  n.y += w*(8. - look.z);                                               // she holds her head up, clear of the collar
   float low = smoothstep(30., 100., n.y + 112.);
-  n.x -= (1.-low*.5)*(hair.z*sin(look.w*1.3 + n.y*.08)) + low*hair.x;    // loose strands drift
+  n.x -= w*((1.-low*.5)*(hair.z*sin(look.w*1.3 + n.y*.08)) + low*hair.x);    // loose strands drift
   float R = girth(n.y + 112.), k = n.x/R;
-  float x = n.x + R*look.x*max(0., 1. - k*k);
-  vec2 p2 = vec2(x + 172., n.y + 112.);
-  float rim = 117. + x*x*.004, past = p2.y - rim;
-  p2.y = min(p2.y, rim);
-  vec4 h = texture2D(her, p2/PX)*(1. - smoothstep(2., 5., past))*(1. - smoothstep(collar + 2., collar + 5., q.y));
+  float x = n.x + R*look.x*w*max(0., 1. - k*k);
+  vec2 from = vec2(x + 172., min(n.y + 112., collarAt(x) - 1.5));       // behind the collar the neck carries on down
+  vec4 h = texture2D(her, from/PX)*step(abs(x), 52.)*(1. - smoothstep(edge + 2., edge + 5., q.y));
+  h.rgb *= 1. - .34*smoothstep(edge - 8., edge + .5, q.y)*(1. - w);     // the collar's soft shadow on her neck
   return body + h*(1. - body.a);
 }
 void main(){
@@ -140,15 +146,28 @@ function coatMap(her, P, clock, go) {
   };
 }
 
-/* what she looks at: now and then a school or the turtle has her eye. -1 left .. 1 right */
+/* She is exploring: now and then something passing has her eye. She turns to it, rests there, following it, and
+   comes back to the path. Things to see give [across, depth beyond her] at a moment; she takes them in turn. */
+const SIGHTS = [
+  t => [turtlePath(t)[0], turtlePath(t)[2]],
+  t => { const p = FISH.schools[0].path(t); return [p[0], p[2]]; },
+  t => [rayPath(t)[0], rayPath(t)[2]],
+  t => { const p = FISH.schools[1].path(t); return [p[0], p[2]]; },
+  t => { const p = FISH.schools[2].path(t); return [p[0], p[2]]; },
+];
+const LOOK = { every: 11, from: 3, to: 8.2 };          // seconds
+/* -1 left .. 1 right */
 function gazeWish(w) {
-  const every = 9, n = Math.floor(w.clock / every), u = w.clock - n * every;
-  if (u < 3.2 || u > 7.6) return 0;
-  const pick = Math.floor(hash(n, 2, 5) * 4);
-  let x, dz;
-  if (pick === 3) { const p = turtlePath(w.clock); x = p[0]; dz = p[2]; }
-  else { const p = FISH.schools[pick].path(w.clock); x = p[0]; dz = p[2]; }
-  return clamp(1.7 * Math.atan2(x, Math.max(dz, 0) + .7), -1, 1);
+  const n = Math.floor(w.clock / LOOK.every), u = w.clock - n * LOOK.every;
+  if (u < LOOK.from || u > LOOK.to) return 0;
+  const start = n * LOOK.every + LOOK.from;
+  let see = SIGHTS[n % SIGHTS.length];
+  for (let i = 0; i < SIGHTS.length; i++) {           // the next one in turn that is off to a side, worth turning for
+    const s = SIGHTS[(n + i) % SIGHTS.length];
+    if (Math.abs(s(start)[0]) > .35) { see = s; break; }
+  }
+  const [x, dz] = see(w.clock);
+  return clamp(1.6 * Math.atan2(x, Math.max(dz, 0) + .9), -.9, .9);
 }
 
 function drawPiece(tex) {
@@ -227,7 +246,7 @@ function drawHer(her, w) {
   useHer(w, lan.glow);
   const U = G.herP.u, g = w.gaze;
   gl.uniform1f(U.hasHead, 1);
-  gl.uniform4f(U.look, .44 * g + .02 * Math.sin(clock * .5), .09 * g - .011 * P.weight, .7 * Math.cos(4 * Math.PI * (P.phase - .12)) * go, clock);
+  gl.uniform4f(U.look, .30 * g + .015 * Math.sin(clock * .5), .055 * g - .008 * P.weight, .7 * Math.cos(4 * Math.PI * (P.phase - .12)) * go, clock);
   gl.uniform3f(U.hair, 3.5 * w.gazeRate + 1.2 * go * Math.sin(2 * Math.PI * (P.phase - .1)), 0, 1.3);
   mesh(her, coat); drawPiece(her.coat);
   drawLantern(lan, clock);

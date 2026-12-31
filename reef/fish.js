@@ -1,43 +1,48 @@
-/* The schools. Each fish is simulated in three dimensions in the WATER's frame (W along the path, not depth from
-   the camera), so a fish's heading is the way it really swims, and she walks among them.
+/* The schools. Each fish is simulated in three dimensions. The schools keep company with her: positions are across,
+   up, and depth from the camera, so what you see is each fish's own swimming, not her walking added to it.
    Rules and numbers: forge-work/living-science-1230/fish.md (2026-12-30). Each fish bursts and coasts, and picks a new
-   heading only at a flick, from the few neighbours that would turn it most: the smooth push, pull and line-up
+   heading only at a flick, from the two neighbours that would turn it most: the smooth push, pull and line-up
    curves fitted to rummy-nose tetras (Calovi et al. 2018; Lei et al. 2020). The body wave is Di Santo et al. 2021.
-   Ours, not measured: the third dimension, the big schools, their goals, and steering round her and the reef.
+   Ours, not measured: the third dimension, the big schools, their goals and calm pace, and steering round her.
    EVERY NUMBER IS IN THE TABLE BELOW so it can be swapped (metres, seconds, radians; BL = body lengths). */
 'use strict';
 const FISH = {
   dt: 1 / 60,
-  k: 4,                      // neighbours attended to (fish.md: 2 measured in fives; 3 to 6 for bigger schools)
+  held: true,                // the schools keep company with her (depth is from the camera, not along the path)
+  k: 2,                      // neighbours attended to (fish.md: keep 2, and lower the jitter for big schools)
   att: { g: .12, d: .97, l: 6.45 },      // gain (rad), distances in BL: the tetra's 0.03 and 0.20 m over 3.1 cm
   ali: { g: .09, d: 1.94, l: 6.45 },     // 0.06 and 0.20 m
   gain: 2.2,                 // our tuning of both gains for schools this size
-  jitter: .45 * .45,         // rad of random turn at a flick (the paper's 0.45, scaled down for a calm picture)
-  flick: [.35, .75],         // seconds between flicks
-  glide: .8,                 // speed decays as exp(-t / glide)
-  kick: .10,                 // seconds to take up the burst
-  turn: 3.4,                 // most a fish turns, radians a second
-  turnFright: 6.0,
-  climb: .5,                 // largest up or down part of the heading
-  wGoal: .9, goalSlack: .45, // pull toward where the school is going, felt beyond the slack
-  her: { x: .46, z: .36, top: 1.92, sense: 1.0, push: 4.2, round: 1.6, ahead: .35 },   // half widths of the hard shell
-  floor: .16, ceil: 2.75, side: 2.9, camNear: 1.6,
+  jitter: .2,                // rad of random turn at a flick (fish.md's figure for bigger schools)
+  flick: [.6, 1.2],          // seconds between flicks: unhurried cruising
+  glide: 1.3,                // speed decays as exp(-t / glide)
+  kick: .20,                 // seconds to take up the burst
+  turn: 1.6,                 // most a fish turns, radians a second
+  turnFright: 4.5,
+  dart: .35, calm: .7,       // startled: extra m/s, and seconds to settle again
+  climb: .35,                // largest up or down part of the heading
+  wGoal: .9,                 // pull toward where the school is going, felt beyond the school's slack
+  her: { x: .46, z: .36, top: 1.92, sense: .8, push: 3.0, round: 1.4 },   // half widths of the hard shell
+  floor: .35, ceil: 2.75, side: 2.9, camNear: 1.6,
   wave: { a0: .05, a1: -.13, a2: .28, lambda: .93 },   // peak-to-peak envelope (BL) and wavelength, trout-like
-  strouhal: 1.45,            // beats a second = 1.45 x speed in BL/s
+  strouhal: 1.45,            // beats a second = 1.45 x speed in BL/s, so the tail slows as the fish does
   slow: .45,                 // the beat is shown slowed, to be calm on the eye
   schools: [
-    /* name, count, length, cruise and top speed, and how it wanders round her */
-    { name: 'silver', n: 170, len: .105, cruise: .80, top: 2.1, stripe: 0,
+    /* name, count, length, cruise and top speed, how far it strays from its goal, how much it shares the goal's heading,
+       and how it wanders round her (slowly: under the cruising speed) */
+    { name: 'silver', n: 170, len: .105, cruise: .16, top: .55, slack: .15, stream: .9, stripe: 0,
       back: [.20, .36, .46], flank: [.80, .90, .93], belly: [.95, .97, .96], fin: [.45, .60, .66],
-      path: t => [.50 * Math.sin(t * .23 + .4), 1.25 + .30 * Math.sin(t * .17), .5 + 1.8 * Math.cos(t * .34)] },
-    { name: 'gold', n: 95, len: .112, cruise: .65, top: 1.8, stripe: 1,
+      path: t => [.90 * Math.sin(t * .080 + 1.6), 1.10 + .35 * Math.sin(t * .061), .20 + 1.0 * Math.cos(t * .080 + 1.6)] },     // a slow loop right round her
+    { name: 'gold', n: 95, len: .112, cruise: .14, top: .50, slack: .35, stream: .4, stripe: 1,
       back: [.82, .52, .08], flank: [1.0, .82, .18], belly: [1.0, .93, .55], fin: [.98, .72, .10],
-      path: t => [-.95 + .50 * Math.sin(t * .19), .75 + .30 * Math.sin(t * .29 + 2), .9 + 1.4 * Math.sin(t * .21 + 1)] },
-    { name: 'blue', n: 75, len: .128, cruise: .55, top: 1.6, stripe: 2,
+      path: t => [-.35 + .85 * Math.sin(t * .065 + 4.4), .75 + .20 * Math.sin(t * .09 + 2), .25 + .95 * Math.cos(t * .065 + 4.4)] },
+    { name: 'blue', n: 75, len: .128, cruise: .13, top: .45, slack: .40, stream: .4, stripe: 2,
       back: [.05, .14, .46], flank: [.12, .45, .86], belly: [.45, .75, .92], fin: [.98, .80, .15],
-      path: t => [1.1 * Math.sin(t * .13 + 2.2), 1.65 + .28 * Math.sin(t * .23), 2.2 + 1.3 * Math.cos(t * .17 + 1)] },
+      path: t => [1.0 * Math.sin(t * .05 + 2.2), 1.70 + .22 * Math.sin(t * .08), 2.0 + .9 * Math.cos(t * .065 + 1)] },
   ],
 };
+/* the water they have to themselves: the coral stands higher the further it is from the path */
+const floorAt = x => FISH.floor + Math.max(0, Math.abs(x) - .9) * .9;
 
 /* a small seeded generator, so any moment can be made again */
 function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -48,11 +53,11 @@ function makeFish() {
     const at = S.path(0);
     for (let i = 0; i < S.n; i++) {
       let x, z;
-      do { x = at[0] + (rand() - .5) * 1.4; z = Z0 + at[2] + (rand() - .5) * 1.4; } while (insideHer(x, at[1], z - Z0) < 1.3);
-      const yaw = (rand() - .5) * .6, p = [x, clamp(at[1] + (rand() - .5) * .6, .25, 2.6), z];
+      do { x = at[0] + (rand() - .5) * .9; z = Z0 + at[2] + (rand() - .5) * .9; } while (insideHer(x, at[1], z - Z0) < 1.3);
+      const yaw = (rand() - .5) * .6, p = [x, clamp(at[1] + (rand() - .5) * .4, floorAt(x), 2.6), z];
       const h = [Math.sin(yaw), 0, Math.cos(yaw)];
       const own = rng(7000 + all.length);
-      all.push({ s, p, h, aim: h.slice(), v: S.cruise, phase: rand() * 6.283, size: .85 + .3 * rand(), tone: .9 + .2 * rand(), t: rand() * .5, T: .5, burst: 1, amp: 1, rand: own, prev: null });
+      all.push({ s, p, h, aim: h.slice(), v: S.cruise, phase: rand() * 6.283, size: .85 + .3 * rand(), tone: .9 + .2 * rand(), t: rand() * .5, T: rand(), burst: 1, scare: 0, amp: 1, rand: own, prev: null });
     }
   });
   for (const a of all) a.prev = { p: a.p.slice(), h: a.h.slice(), phase: a.phase, amp: a.amp };
@@ -65,12 +70,9 @@ function insideHer(x, y, dz) {
   return Math.hypot(x / H_.x, dz / H_.z, over);
 }
 
-/* solid things the fish keep out of: [X, Y, W, radius] */
+/* what else they keep out of: the larger animals, as [X, Y, depth, radius] */
 function obstacles(travel, clock) {
-  const out = [];
-  eachCoral(travel, 4, .6, 9, p => { const r = p.tall * .36; out.push([p.X, p.tall * .48, p.W, r]); });
-  for (const a of animalSpheres(travel, clock)) out.push(a);
-  return out;
+  return animalSpheres(travel, clock).map(([x, y, along, r]) => [x, y, along - travel, r]);
 }
 
 /* what one neighbour asks of a fish: a change of yaw (fish.md, attraction with repulsion, and alignment) */
@@ -85,7 +87,7 @@ function social(dx, dz, yaw, yawJ, BL) {
 const normal = r => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(6.283185 * r());
 
 /* a flick: choose where to go from the K neighbours that would turn it most, the school's goal and chance */
-function chooseAim(all, i, from, to, S, goal, herV) {
+function chooseAim(all, i, from, to, S, goal, way) {
   const me = all[i], p = me.p, h = me.h, BL = S.len, K = FISH.k, yaw = Math.atan2(h[0], h[2]);
   const top = new Array(K).fill(0);
   let rise = 0, near = 0, ax = 0, ay = 0, az = 0;
@@ -107,37 +109,41 @@ function chooseAim(all, i, from, to, S, goal, herV) {
   let x = Math.sin(a), y = near ? rise / near : h[1] * .5, z = Math.cos(a);
   const al = Math.hypot(ax, ay, az);
   if (al > 1e-6) { const k = Math.min(2.5, al * 3) / al; x += ax * k; y += ay * k; z += az * k; }
-  const tx = goal[0] - p[0], ty = goal[1] - p[1], tz = goal[2] - p[2], td = Math.hypot(tx, ty, tz) || 1, pull = FISH.wGoal * sm(FISH.goalSlack, 1.8, td);
-  x += tx / td * pull; y += ty / td * pull; z += tz / td * pull + herV * sm(FISH.goalSlack, 1.6, td) * .8;
+  const tx = goal[0] - p[0], ty = goal[1] - p[1], tz = goal[2] - p[2], td = Math.hypot(tx, ty, tz) || 1, pull = FISH.wGoal * sm(S.slack, S.slack + 1.1, td);
+  x += tx / td * pull + way[0] * S.stream; y += ty / td * pull + way[1] * S.stream; z += tz / td * pull + way[2] * S.stream;
   const l = Math.hypot(x, y, z) || 1;
   me.aim[0] = x / l; me.aim[1] = y / l; me.aim[2] = z / l;
 }
 
 /* one step: flicks are chosen from the school as it was, then all move together */
 function stepFish(all, w) {
-  const dt = FISH.dt, { travel, clock } = w, herW = travel + Z0, K = FISH.her, solids = obstacles(travel, clock);
-  const herV = V * w.pace;
+  const dt = FISH.dt, { travel, clock } = w, K = FISH.her, solids = obstacles(travel, clock);
   const wish = new Float64Array(all.length * 3), fright = new Float32Array(all.length);
   let from = 0;
   for (const S of FISH.schools) {
-    const to = from + S.n, g = S.path(clock), goal = [g[0], g[1], herW + g[2]];
+    const to = from + S.n, g = S.path(clock), goal = [g[0], g[1], Z0 + g[2]];
+    const was = S.path(clock - .5), will = S.path(clock + .5), vl = Math.hypot(will[0] - was[0], will[1] - was[1], will[2] - was[2]) || 1;
+    const way = [0, 1, 2].map(n => (will[n] - was[n]) / vl);                 // the way the school is going
     for (let i = from; i < to; i++) {
       const me = all[i], p = me.p, h = me.h;
       let wx = 0, wy = 0, wz = 0;
       const add = (x, y, z, k) => { const l = Math.hypot(x, y, z); if (l > 1e-6) { wx += x / l * k; wy += y / l * k; wz += z / l * k; } };
-      /* her: look where she will be in a moment, push away, and slide round the side already nearer */
-      const rx = p[0], rz = p[2] - (herW + herV * K.ahead), e = insideHer(rx, p[1], rz);
+      /* her: push away, and slide round the side already nearer */
+      const rx = p[0], rz = p[2] - Z0, e = insideHer(rx, p[1], rz);
       const reach = 1 + K.sense / K.x;
       if (e < reach) {
         const k = ((reach - e) / (reach - 1)) ** 2, nx = rx / (K.x * K.x), nz = rz / (K.z * K.z), nl = Math.hypot(nx, nz) || 1;
         add(nx / nl, p[1] > 1.55 ? .5 : 0, nz / nl, K.push * Math.min(1.6, k));
         const sx = rx >= 0 ? 1 : -1;
         add(sx * Math.abs(nz / nl), 0, -sx * nz / nl * nx / Math.max(1e-6, Math.abs(nx)) * .6, K.round * k);
-        fright[i] = Math.min(1, k * 1.5);
       }
+      /* a startle: she stops or sets off close by (w.startle), or something is nearly touching. It wears off. */
+      if (w.startle && e < 2.4) me.scare = 1;
+      me.scare = Math.max(me.scare * Math.exp(-dt / FISH.calm), sm(1.2, 1.0, e));
+      fright[i] = me.scare;
       me.t += dt;
       if (me.t >= me.T || (fright[i] > .25 && me.t > .15)) {
-        chooseAim(all, i, from, to, S, goal, herV);
+        chooseAim(all, i, from, to, S, goal, way);
         me.t = 0; me.T = lerp(FISH.flick[0], FISH.flick[1], me.rand());
         me.burst = 1 + .25 * (me.rand() - .5);
       }
@@ -148,11 +154,12 @@ function stepFish(all, w) {
         const d = Math.hypot(dx, dy, dz);
         if (d < r) add(dx, dy + .1, dz, 2.6 * ((r - d) / .35) ** 2);
       }
-      if (p[1] < FISH.floor + .3) wy += ((FISH.floor + .3 - p[1]) / .3) ** 2 * 1.5;
+      const low = floorAt(p[0]) + .25;
+      if (p[1] < low) wy += ((low - p[1]) / .25) ** 2 * 1.2;
       if (p[1] > FISH.ceil - .35) wy -= ((p[1] - FISH.ceil + .35) / .35) ** 2;
       if (Math.abs(p[0]) > FISH.side - .5) wx -= Math.sign(p[0]) * (Math.abs(p[0]) - FISH.side + .5) * 2;
-      const near = p[2] - travel - FISH.camNear;                          // keep out of our face: a startle, like any other
-      if (near < 1) { wz += (1 - near) ** 2 * 3; fright[i] = Math.max(fright[i], Math.min(1, 1 - near)); }
+      const near = p[2] - FISH.camNear;                                   // keep out of our face
+      if (near < 1) wz += (1 - near) ** 2 * 3;
       wish[i * 3] = me.aim[0] + wx; wish[i * 3 + 1] = me.aim[1] + wy; wish[i * 3 + 2] = me.aim[2] + wz;
     }
     from = to;
@@ -172,22 +179,20 @@ function stepFish(all, w) {
       h[0] = h[0] * c + px * s; h[1] = h[1] * c + py * s; h[2] = h[2] * c + pz * s;
       const n = Math.hypot(h[0], h[1], h[2]); h[0] /= n; h[1] /= n; h[2] /= n;
     }
-    /* burst and coast: quicker when startled, when left behind, or when she is walking off */
-    const goalW = herW + S.path(clock)[2], behind = sm(.5, 2.2, goalW - p[2]);
-    const burst = S.cruise * me.burst * 1.3 * Math.exp(-me.t / FISH.glide);
-    const want = Math.min(S.top, burst + fright[i] * .7 + behind * .8);
+    /* burst and coast, at a cruising pace; a startled fish darts, then settles */
+    const want = Math.min(S.top, S.cruise * me.burst * 1.3 * Math.exp(-me.t / FISH.glide) + fright[i] * FISH.dart);
     me.v += (want - me.v) * Math.min(1, dt / FISH.kick);
     let mx = h[0] * me.v * dt, my = h[1] * me.v * dt, mz = h[2] * me.v * dt;
     /* close to her, motion toward her is lost, and she carries the water ahead of her: it slides round, never a shove */
-    const rz = p[2] - (travel + Z0), near = insideHer(p[0], p[1], rz);
+    const rz = p[2] - Z0, near = insideHer(p[0], p[1], rz);
     if (near < 1.35) {
       let nx = p[0] / (FISH.her.x * FISH.her.x), nz = rz / (FISH.her.z * FISH.her.z); const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
-      const inward = mx * nx + (mz - herV * dt) * nz, k = sm(1.35, 1.02, near);
+      const inward = mx * nx + mz * nz, k = sm(1.35, 1.02, near);
       if (inward < 0) { mx -= inward * nx * k; mz -= inward * nz * k; }
     }
     p[0] += mx; p[1] += my; p[2] += mz;
     /* the shell is solid: whatever steering failed to do, she never passes through a fish */
-    const dz = p[2] - (travel + Z0), e = insideHer(p[0], p[1], dz);
+    const dz = p[2] - Z0, e = insideHer(p[0], p[1], dz);
     if (e < 1) {
       const over = Math.max(0, p[1] - FISH.her.top) / .25, flat = Math.hypot(p[0] / FISH.her.x, dz / FISH.her.z);
       const k = Math.sqrt(Math.max(0, 1 - over * over)) / Math.max(flat, .2), nx = p[0] * k, nz = dz * k, move = Math.hypot(nx - p[0], nz - dz), f_ = Math.min(1, .03 / (move || 1));
@@ -196,8 +201,8 @@ function stepFish(all, w) {
     p[1] = clamp(p[1], FISH.floor, FISH.ceil);
     /* the tail beats faster the faster it goes, hardest during the burst */
     const len = S.len * me.size;
-    me.phase += 2 * Math.PI * clamp(FISH.strouhal * me.v / len, 1.5, 14) * FISH.slow * dt;
-    const amp = .45 + .55 * Math.max(1 - sm(.1, .4, me.t), fright[i], behind);
+    me.phase += 2 * Math.PI * clamp(FISH.strouhal * me.v / len, 1, 14) * FISH.slow * dt;
+    const amp = .45 + .55 * Math.max(1 - sm(.15, .7, me.t), fright[i]);
     me.amp += (amp - me.amp) * Math.min(1, dt * 8);
   }
 }
@@ -289,9 +294,9 @@ function drawFish(me, x, y, Z, hx, hy, hz, phase, amp) {
 const EYE = [.02, .04, .06];
 
 function fishItems(w, items) {
-  const t = w.mix, travel = w.travel;
+  const t = w.mix;
   for (const me of w.fish) {
-    const a = me.prev, x = lerp(a.p[0], me.p[0], t), y = lerp(a.p[1], me.p[1], t), Z = lerp(a.p[2], me.p[2], t) - travel;
+    const a = me.prev, x = lerp(a.p[0], me.p[0], t), y = lerp(a.p[1], me.p[1], t), Z = lerp(a.p[2], me.p[2], t);
     if (Z < 1 || Z > ZFAR || Math.abs(x) > Z * ASP / 2 + .25) continue;
     items.push([Z, () => drawFish(me, x, y, Z, lerp(a.h[0], me.h[0], t), lerp(a.h[1], me.h[1], t), lerp(a.h[2], me.h[2], t), lerp(a.phase, me.phase, t), lerp(a.amp, me.amp, t))]);
   }
